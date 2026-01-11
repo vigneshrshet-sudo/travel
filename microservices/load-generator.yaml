@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-generator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: load-generator
+  template:
+    metadata:
+      labels:
+        app: load-generator
+    spec:
+      containers:
+      - name: load-generator
+        image: busybox
+        command: ["/bin/sh"]
+        args: ["-c", "while true; do for i in $(seq 1 100); do wget -q -O- http://auth-service:5001/ & wget -q -O- http://journal-service:5003/ & wget -q -O- http://user-service:5002/ & done; sleep 1; done"]
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi

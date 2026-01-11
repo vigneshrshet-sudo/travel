@@ -1,0 +1,76 @@
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: my-mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: travelDB
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    build:
+      context: ./Travel_Journal_Backend
+    container_name: travel-backend
+    restart: always
+    ports:
+      - "5010:5000"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/travelDB
+      - MONGO_URL=mongodb://mongodb:27017/travelDB
+      - JWT_SECRET=your_jwt_secret_key_here
+      - GEMINI_API_URL=https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent
+      - GEMINI_API_KEY=your_gemini_api_key_here
+    depends_on:
+      - mongodb
+
+  frontend:
+    build:
+      context: ./Travel_Journal_Frontend
+    container_name: travel-frontend
+    restart: always
+    ports:
+      - "3000:80"   # open in browser: http://localhost:3000
+    environment:
+      - BACKEND_URL=http://backend:5000
+    depends_on:
+      - backend
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: travel-prometheus
+    restart: always
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: travel-grafana
+    restart: always
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+    volumes:
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  mongo_data:
+  grafana_data:

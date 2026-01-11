@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: containerization-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: containerization-frontend
+  template:
+    metadata:
+      labels:
+        app: containerization-frontend
+    spec:
+      containers:
+      - name: frontend
+        image: containerization-frontend:verify
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 80
+        env:
+        - name: BACKEND_URL
+          value: "http://containerization-backend-service:5000"

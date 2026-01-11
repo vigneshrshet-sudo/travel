@@ -1,0 +1,143 @@
+version: '3.8'
+
+services:
+  # Database
+  mongodb:
+    image: mongo:6.0
+    container_name: travel-mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - travel-network
+
+  # Backend Services
+  auth-service:
+    build: ./microservices/auth-service
+    container_name: travel-auth-service
+    restart: always
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://admin:password123@mongodb:27017/travel_journal?authSource=admin
+      - JWT_SECRET=your-jwt-secret-key
+    depends_on:
+      - mongodb
+    networks:
+      - travel-network
+
+  journal-service:
+    build: ./microservices/journal-service
+    container_name: travel-journal-service
+    restart: always
+    ports:
+      - "3002:3000"
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://admin:password123@mongodb:27017/travel_journal?authSource=admin
+      - JWT_SECRET=your-jwt-secret-key
+    depends_on:
+      - mongodb
+    networks:
+      - travel-network
+
+  user-service:
+    build: ./microservices/user-service
+    container_name: travel-user-service
+    restart: always
+    ports:
+      - "3003:3000"
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://admin:password123@mongodb:27017/travel_journal?authSource=admin
+      - JWT_SECRET=your-jwt-secret-key
+    depends_on:
+      - mongodb
+    networks:
+      - travel-network
+
+  media-service:
+    build: ./microservices/media-service
+    container_name: travel-media-service
+    restart: always
+    ports:
+      - "3004:3000"
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://admin:password123@mongodb:27017/travel_journal?authSource=admin
+    depends_on:
+      - mongodb
+    networks:
+      - travel-network
+
+  ai-service:
+    build: ./microservices/ai-service
+    container_name: travel-ai-service
+    restart: always
+    ports:
+      - "3005:3000"
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://admin:password123@mongodb:27017/travel_journal?authSource=admin
+      - OPENAI_API_KEY=your-openai-api-key
+    depends_on:
+      - mongodb
+    networks:
+      - travel-network
+
+  # Frontend
+  frontend:
+    build: 
+      context: ./Travel_Journal_Frontend
+      dockerfile: Dockerfile.prod
+    container_name: travel-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - auth-service
+      - journal-service
+      - user-service
+      - media-service
+      - ai-service
+    networks:
+      - travel-network
+
+  # Monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: travel-prometheus
+    restart: always
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - travel-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: travel-grafana
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - travel-network
+
+volumes:
+  mongodb_data:
+  grafana_data:
+
+networks:
+  travel-network:
+    driver: bridge
